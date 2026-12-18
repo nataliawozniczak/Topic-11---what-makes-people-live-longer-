@@ -155,11 +155,10 @@ data["predicted"] = linear.predict(data[FEATURES]).round(1)
 data["difference"] = (data[TARGET] - data["predicted"]).round(1)   # + = longer than expected
 columns = ["country", "region", TARGET, "predicted", "difference"]
 
-col1, col2 = st.columns(2)
-col1.markdown("**5 countries living LONGER than expected**")
-col1.dataframe(data.sort_values("difference", ascending=False)[columns].head(5).round(1))
-col2.markdown("**5 countries living SHORTER than expected**")
-col2.dataframe(data.sort_values("difference")[columns].head(5).round(1))
+st.markdown("**5 countries living LONGER than expected**")
+st.dataframe(data.sort_values("difference", ascending=False)[columns].head(5).round(1))
+st.markdown("**5 countries living SHORTER than expected**")
+st.dataframe(data.sort_values("difference")[columns].head(5).round(1))
 
 # ---------------------------------------------------------------- 6. is our result real?
 st.header("6️⃣ Is our result real?")
