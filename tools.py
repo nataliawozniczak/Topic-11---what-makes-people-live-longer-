@@ -1,67 +1,54 @@
-"""
-tools.py - Data loading and cleaning for the project:
-"Countries - What makes people live longer?" (Topic 11)
-"""
-
+"""tools.py - we load our World Bank files and join them into one clean table."""
 import numpy as np
 import pandas as pd
 
+# our year. 2018 has the most complete data, and it is before COVID
+YEAR = "2018"
 
-def load_indicator(path, column_name, year="2022"):
-    """Load one World Bank CSV file and return Country Code + selected year."""
-    # World Bank CSV files have 4 header/metadata lines before the table
-    df = pd.read_csv(path, skiprows=4, encoding="utf-8-sig")
+# if a country has no number for 2018, we take the closest earlier year, but not older than 2015
+EARLIER_YEARS = ["2017", "2016", "2015"]
 
-    # Keep only the country code and the chosen year column
-    df = df[["Country Code", year]].copy()
-
-    # Rename the year column to a clear name (e.g., "gdp")
-    df = df.rename(columns={year: column_name})
-
-    # Make sure the values are numeric (turn bad values into NaN)
-    df[column_name] = pd.to_numeric(df[column_name], errors="coerce")
-
-    return df
+# the name of each file and the name we give its column
+FILES = {
+    "life_expectancy.csv": "life_expectancy",
+    "gdp.csv": "gdp",
+    "health_spending.csv": "health_spending",
+    "doctors.csv": "doctors",
+    "education.csv": "education",
+    "urban.csv": "urban",
+    "water.csv": "water",
+}
 
 
-def load_data(year="2022", data_folder="data"):
-    """
-    Load all World Bank CSV files, remove regional/income aggregates,
-    merge them by Country Code, and add log10(GDP per capita).
-    """
-    # 1. Load country metadata to filter out non-country rows
-    #    (Rows like "World", "High income", "Sub-Saharan Africa" have an empty Region)
-    meta = pd.read_csv(f"{data_folder}/metadata_country.csv", encoding="utf-8-sig")
-    countries = meta[meta["Region"].notna() & (meta["Region"].str.strip() != "")].copy()
-    countries = countries[["Country Code", "TableName", "Region", "IncomeGroup"]]
-    countries = countries.rename(columns={"TableName": "Country"})
+def read_indicator(file_name, column_name):
+    """Read one file and return a small table with the country code and one number per country."""
+    raw = pd.read_csv("data/" + file_name, skiprows=4)    # the first 4 lines are notes, so we skip them
+    raw[column_name] = raw[YEAR]                          # a new column with the 2018 numbers
+    for year in EARLIER_YEARS:
+        raw[column_name] = raw[column_name].fillna(raw[year])    # fill the gaps with this earlier year
+    return raw[["Country Code", column_name]]
 
-    # 2. List of indicator files and the simple column names we want
-    files = {
-        "life_expectancy": "life_expectancy.csv",
-        "gdp": "gdp.csv",
-        "health_spending": "health_spending.csv",
-        "doctors": "doctors.csv",
-        "education": "education.csv",
-        "urban": "urban.csv",
-        "water": "water.csv",
-    }
 
-    # 3. Merge all indicators onto the list of real countries
-    df = countries.copy()
-    for col_name, filename in files.items():
-        path = f"{data_folder}/{filename}"
-        indicator_df = load_indicator(path, col_name, year=year)
-        df = df.merge(indicator_df, on="Country Code", how="left")
+def load_data():
+    """Read all the files, clean them and return one table, one row per country."""
+    # 1. the list of countries with their name and region
+    countries = pd.read_csv("data/metadata_country.csv")
+    countries = countries[["Country Code", "TableName", "Region"]]
+    countries = countries.rename(columns={"TableName": "country", "Region": "region"})
 
-    # 4. Drop duplicate rows just in case
-    df = df.drop_duplicates(subset=["Country Code"])
+    # 2. rows like World or European Union are not countries, and they have no region, so we drop them
+    countries = countries[countries["region"].notna()]
 
-    # 5. Add log10 of GDP per capita (easier to read and better for linear regression)
-    #    Only compute log10 where GDP > 0
-    df["log_gdp"] = np.where(df["gdp"] > 0, np.log10(df["gdp"]), np.nan)
+    # 3. we add the files one by one and match them by the country code
+    data = countries
+    for file_name, column_name in FILES.items():
+        data = data.merge(read_indicator(file_name, column_name), on="Country Code", how="left")
 
-    # 6. Drop rows that are missing the target variable (life_expectancy)
-    df = df.dropna(subset=["life_expectancy"]).reset_index(drop=True)
+    # 4. we keep only countries that have all the numbers, 217 countries become 157
+    data = data.dropna()
 
-    return df
+    # 5. a new column with log GDP, so 1000 dollars becomes 3 and 10000 dollars becomes 4
+    data["log_gdp"] = np.log10(data["gdp"])
+
+    data = data.reset_index(drop=True)                    # numbers the rows again from 0
+    return data
