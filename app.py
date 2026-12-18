@@ -189,12 +189,18 @@ st.dataframe(data.sort_values("difference", ascending=False)[columns].head(5).ro
 st.markdown("**5 countries living SHORTER than expected**")
 st.dataframe(data.sort_values("difference")[columns].head(5).round(1))
 
-# ---------------------------------------------------------------- 6. is our result real?
 st.header("6️⃣ Is our result real?")
 st.markdown("""
-- **Limitations of our data:** TODO
-- **Limitations of our model:** TODO
-- **What surprised us:** TODO
-- **What the AI got wrong (and how we noticed):** TODO
-- **With more time we would:** TODO
+- **Limitations of our data:** We lost 60 of 217 countries because some numbers were missing - many small islands,
+  but also China, Ukraine and countries at war (Syria, Yemen, Somalia), where data is hard to collect.
+  Some numbers are from 2015-2017, not 2018. North America has only 2 countries.
+- **Limitations of our model:** We trained on only 117 countries and tested on 40, so the error can change a lot
+  with a different split. The model shows connections, not causes.
+- **What surprised us:** Our hypothesis was right - GDP and clean water are the two strongest. But health spending
+  is the weakest, even though we expected it to matter a lot.
+- **What the AI got wrong (and how we noticed):** The first version of tools.py (written with AI help) used only the
+  year 2022, but many countries had no data for doctors and education in that year - we were left with only 86 countries,
+  and the project needs at least 150. We noticed it when we counted the rows. It took us several tries to fix tools.py:
+  now we use 2018 and fill the gaps with 2017, 2016 or 2015, so we keep 157 countries.
+- **With more time we would:** Use data from many years, not only 2018, and add more indicators (e.g. vaccination).
 """)
