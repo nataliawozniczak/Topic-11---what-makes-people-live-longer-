@@ -49,7 +49,7 @@ st.markdown("""
 **Question:** Which factor is most strongly connected with life expectancy: GDP per capita, health expenditure,
 number of doctors, education, access to clean water, or urban population?
 
-**What we expected (our hypothesis, written in the README 17 December 2026):** GDP per capita and access to clean water
+**What we expected (our hypothesis, written in the README on 17 December 2026):** GDP per capita and access to clean water
 have the strongest positive correlation with life expectancy.
 """)
 
