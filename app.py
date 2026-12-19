@@ -58,8 +58,9 @@ st.header("2️⃣ Our data")
 st.markdown("""
 **Source:** World Bank Open Data - 7 indicators, each in a separate CSV file, joined by the country code.
 We use the year **2018** (the most complete data, before COVID). If a country has no number for 2018,
-we take 2017, 2016 or 2015. Rows like "World" or "High income" are not countries, so we removed them.
-We kept only the countries that have all the numbers.
+we take 2017, 2016 or 2015. Rows like "World" or "High income" are not countries: we found them because they have
+no region in the World Bank file metadata_country.csv, so we removed them. We kept only the countries that have all
+the numbers - 217 countries became 157 (we lost 60).
 """)
 st.write(f"{len(data)} countries, {data.shape[1]} columns")
 st.dataframe(data.head(10))
@@ -87,12 +88,11 @@ box.set(xlabel="Life expectancy (years)", ylabel="Region", title="Life expectanc
 st.pyplot(box.figure)
 st.markdown("Sub-Saharan Africa has the lowest life expectancy. North America has only 2 countries.")
 
-# chart 3: correlations
+# chart 3: correlation heatmap
 st.subheader("Which indicator is most connected with life expectancy?")
-correlations = data[[TARGET] + FEATURES].corr()[TARGET].drop(TARGET).sort_values()
-fig, ax = plt.subplots(figsize=(7, 3.5))
-correlations.plot(kind="barh", ax=ax)
-ax.set(xlabel="Correlation with life expectancy", ylabel="Indicator", title="Correlation with life expectancy")
+fig, ax = plt.subplots(figsize=(7, 5))
+sns.heatmap(data[[TARGET] + FEATURES].corr().round(2), annot=True, cmap="Blues", ax=ax)   # annot: numbers in the squares
+ax.set(xlabel="Indicator", ylabel="Indicator", title="Correlation heatmap")
 st.pyplot(fig)
 st.markdown("The strongest is `log_gdp`, then `water` and `education`. Correlation is not causation!")
 
@@ -159,8 +159,11 @@ if results_file.exists():
     col2.metric(f"{keras_results['sklearn_model']}: {metric}", f"{keras_results['sklearn_score']:.2f}")
     st.caption(f"Network: {keras_results['network']} · {keras_results['epochs']} epochs · trained in keras_part.ipynb")
     st.image("results/keras_learning_curve.png")
-    # Natalia: write your conclusion here instead of TODO
-    st.markdown("TODO: did the network beat the scikit-learn model? Is it overfitting (look at the validation line)?")
+    st.markdown("""
+**Did the network beat the linear regression?** No. The network is off by 2.6 years on average, the linear regression by 2.1 years. We have only 117 countries to train on, and that is too little for a network. A simple straight line works better here.
+
+**Is it overfitting?** No. The validation loss goes down and then stays flat, it does not go up again. The training loss is higher than the validation loss because Dropout switches off 20% of the neurons only while training.
+""")
 else:
     st.warning("No Keras results yet: run keras_part.ipynb - it saves results/keras_results.json and the learning curve.")
 
