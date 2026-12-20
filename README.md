@@ -11,7 +11,6 @@ We expect GDP per capita and access to clean water to have the strongest positiv
 - Darya
   
 ## Data
-World Bank Open Data, 7 indicators: life expectancy, GDP per capita, health expenditure per capita,
-physicians per 1,000 people, secondary school enrollment, urban population, access to basic drinking water.
+World Bank Open Data, downloaded as CSV files from data.worldbank.org. 7 indicators: life expectancy, GDP per capita, health expenditure per capita, physicians per 1,000 people, secondary school enrollment, urban population, access to basic drinking water.
 Year 2018 (if missing: 2017, 2016 or 2015). 157 countries after cleaning.
 We added secondary school enrollment (education) as a sixth indicator.
